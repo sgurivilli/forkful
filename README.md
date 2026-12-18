@@ -4,7 +4,9 @@ A food delivery web app with a live 3D hero (Three.js), restaurant browsing, sea
 
 Live: https://sgurivilli.github.io/forkful/
 
-Single-file site: everything lives in `index.html`. Restaurants, dishes and prices are sample content; checkout is a demo and takes no payment.
+- `index.html`: the website (desktop and mobile web)
+- `app.html`: the iPhone app UI (tab bar, large titles, swipe-back, swipe-down sheets, haptics, dark mode). Preview in a browser: https://sgurivilli.github.io/forkful/app.html
+ Restaurants, dishes and prices are sample content; checkout is a demo and takes no payment.
 
 ## Run it as an iPhone app
 
@@ -17,6 +19,8 @@ npm install
 npm run ios
 ```
 
-`npm run ios` builds `www/`, syncs it into the Xcode project and opens Xcode. In Xcode, select the **App** target, open **Signing & Capabilities**, choose your Apple ID as the team, pick a simulator or your iPhone, and press Run.
+`npm run ios` builds `www/` from `app.html`, syncs it into the Xcode project and opens Xcode. In Xcode, select the **App** target, open **Signing & Capabilities**, choose your Apple ID as the team, pick a simulator or your iPhone, and press Run.
 
-After editing `index.html`, run `npm run ios` again to push the changes into the app.
+After editing `app.html`, run `npm run ios` again to push the changes into the app.
+
+Native plugins (Haptics, Status Bar, Splash Screen) are linked through Swift Package Manager. The app icon and launch screen live in `ios/App/App/Assets.xcassets`. The iPhone app is locked to portrait.
