@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Forkful food delivery</title>
+<meta name="claude:search" content="A food delivery website in the style of DoorDash or Uber Eats, with a live 3D burger in the hero. Browse restaurants by category, open a menu, add dishes to a cart, check out and watch a live order tracker. Warm saffron and charcoal look with chili-red accents.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fffaf0,#141110);--card:light-dark(#fff,#201c1a);--ink:light-dark(#1d1917,#f6efe6);--mute:light-dark(#6d645c,#b3a89c);--line:light-dark(#efe4d2,#332c28);--sun:#ffb000;--chili:#e63b2e;--char:#1d1917}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.05;margin:0}
+button,input,select{font:inherit;font-size:16px}
+button{cursor:pointer;border:0;border-radius:999px;min-height:44px;padding:0 20px;font-weight:600}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--chili);outline-offset:2px}
+.wrap{max-width:1240px;margin:0 auto;padding-inline:max(4vw,16px)}
+.pri{background:var(--chili);color:#fff}.ghost{background:transparent;color:inherit;border:2px solid currentColor}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+nav{position:sticky;top:0;z-index:20;background:color-mix(in srgb,var(--bg) 88%,transparent);backdrop-filter:blur(10px);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;align-items:center;gap:14px;height:68px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:800;font-size:24px;text-decoration:none;color:inherit}
+.logo i{width:34px;height:34px;border-radius:10px;background:var(--chili);display:grid;place-items:center}
+nav .sp{flex:1}
+nav .mode{display:flex;background:var(--line);border-radius:999px;padding:3px}
+nav .mode button{min-height:38px;padding:0 14px;background:none;color:var(--mute)}
+nav .mode button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 4px #0002}
+#cartBtn{background:var(--char);color:#fff;display:flex;align-items:center;gap:8px}
+:root[data-theme=dark] #cartBtn{background:var(--sun);color:var(--char)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) #cartBtn{background:var(--sun);color:var(--char)}}
+#cartBtn b{background:var(--chili);color:#fff;border-radius:999px;padding:0 8px;font-size:14px}
+@media(max-width:640px){nav .mode{display:none}}
+</style>
+<nav><div class="wrap">
+  <a class="logo" href="#top"><i><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 21V3c-2.5 1.5-3.5 4-3.5 8h3.5"/></svg></i>Forkful</a>
+  <div class="mode" role="group" aria-label="Order type"><button class="on" id="mDel">Delivery</button><button id="mPick">Pickup</button></div>
+  <span class="sp"></span>
+  <button id="cartBtn" aria-label="Open cart"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/></svg>Cart <b id="cartCount">0</b></button>
+</div></nav>
+
+<style>
+.hero{position:relative;background:var(--sun);color:var(--char);overflow:hidden}
+.hero .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);align-items:center;min-height:min(78vh,640px);gap:20px}
+.hero h1{font-size:clamp(40px,6vw,72px);font-weight:800;letter-spacing:-.02em}
+.hero p{font-size:19px;max-width:30em;margin:18px 0 26px}
+.addr{display:flex;gap:8px;background:#fff;border-radius:999px;padding:6px;box-shadow:0 14px 40px #7a4a0040;max-width:520px}
+.addr input{flex:1;border:0;background:none;padding:0 16px;color:#1d1917;outline:none}
+.stats{display:flex;gap:28px;margin-top:28px;flex-wrap:wrap}
+.stats b{display:block;font-size:28px}.stats span{font-size:14px}
+#stage{position:relative;height:min(70vh,560px);cursor:grab}
+#stage canvas{display:block;width:100%!important;height:100%!important}
+.chip{position:absolute;background:#fff;color:#1d1917;border-radius:16px;padding:10px 14px;box-shadow:0 10px 30px #0003;font-size:14px;display:flex;gap:10px;align-items:center;pointer-events:none}
+.chip b{display:block;font-size:15px}
+.chip .dot{width:34px;height:34px;border-radius:50%;background:var(--chili);display:grid;place-items:center;color:#fff;font-weight:800}
+#chip1{left:2%;top:16%}#chip2{right:2%;bottom:14%}
+.hero .hint{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);font-size:13px;opacity:.7}
+@media(max-width:820px){.hero .wrap{grid-template-columns:1fr;padding-top:36px}#stage{height:380px}}
+</style>
+<section class="hero" id="top"><div class="wrap">
+  <div>
+    <h1>Hot food, handed over in 25 minutes</h1>
+    <p>Order from 300+ neighborhood kitchens. Track your courier live from the pass to your door.</p>
+    <form class="addr" id="addrForm"><input id="addr" placeholder="Enter your delivery address" aria-label="Delivery address" autocomplete="street-address"><button class="pri">Find food</button></form>
+    <div class="stats"><div><b>25 min</b><span>average delivery</span></div><div><b>$0</b><span>fee on first order</span></div><div><b>4.8</b><span>courier rating</span></div></div>
+  </div>
+  <div id="stage" aria-label="3D burger, drag to spin">
+    <div class="chip" id="chip1"><span class="dot">8′</span><div><b>Courier nearby</b>Arriving in 8 min</div></div>
+    <div class="chip" id="chip2"><span class="dot" style="background:#1d1917">★</span><div><b>Smash Stack</b>Double cheese, 4.9</div></div>
+    <span class="hint">Drag to spin</span>
+  </div>
+</div></section>
+
+<style>
+.cats{padding:34px 0 10px}
+.catrow{display:flex;gap:12px;overflow-x:auto;padding-bottom:8px;scroll-snap-type:x mandatory}
+.cat{flex:none;scroll-snap-align:start;display:flex;flex-direction:column;align-items:center;gap:6px;background:var(--card);border:2px solid var(--line);border-radius:20px;padding:12px 16px;color:var(--ink);min-width:104px}
+.cat svg{width:54px;height:54px}
+.cat.on{border-color:var(--chili);background:color-mix(in srgb,var(--chili) 10%,var(--card))}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:20px 0 6px}
+.bar input{flex:1 1 220px;min-height:44px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 18px}
+.bar select{min-height:44px;border-radius:999px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 14px}
+.tog{background:var(--card);color:var(--ink);border:2px solid var(--line)}
+.tog.on{background:var(--char);color:#fff;border-color:var(--char)}
+</style>
+<section class="cats wrap" id="browse">
+  <h2 style="font-size:32px">What are you craving?</h2>
+  <div class="catrow" id="cats" style="margin-top:18px"></div>
+  <div class="bar">
+    <input id="q" type="search" placeholder="Search restaurants or dishes" aria-label="Search">
+    <select id="sort" aria-label="Sort"><option value="pop">Most popular</option><option value="eta">Fastest</option><option value="rate">Top rated</option><option value="fee">Lowest fee</option></select>
+    <button class="tog" id="freeTog">$0 delivery</button>
+  </div>
+</section>
+
+<style>
+.feat{margin:16px 0 8px;display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);border-radius:28px;overflow:hidden;background:var(--char);color:#fff}
+.feat div:first-child{padding:clamp(22px,4vw,44px)}
+.feat h3{font-size:clamp(28px,4vw,40px)}
+.feat p{color:#e9dfd3;margin:12px 0 20px}
+.feat .art{background:var(--chili);display:grid;place-items:center;min-height:200px}
+.feat .art svg{width:min(80%,260px)}
+@media(max-width:700px){.feat{grid-template-columns:1fr}}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:20px;padding:20px 0 60px}
+.r{background:var(--card);border-radius:22px;overflow:hidden;border:1px solid var(--line);text-align:left;padding:0;color:var(--ink);font-weight:400;transition:transform .2s,box-shadow .2s;display:block;width:100%}
+.r:hover{transform:translateY(-4px);box-shadow:0 18px 40px #0002}
+.r .pic{height:150px;display:grid;place-items:center;position:relative}
+.r .pic svg{height:110px}
+.r .tag{position:absolute;left:12px;top:12px;background:#fff;color:#1d1917;font-size:13px;font-weight:600;border-radius:999px;padding:3px 10px}
+.r .bd{padding:14px 16px 16px}
+.r h3{font-size:19px;display:flex;justify-content:space-between;gap:8px}
+.r h3 span{font-size:14px;background:var(--line);border-radius:999px;padding:2px 9px;font-weight:600;white-space:nowrap}
+.r .meta{color:var(--mute);font-size:14px;margin-top:4px}
+.empty{grid-column:1/-1;text-align:center;padding:40px;color:var(--mute)}
+.sample{font-size:13px;color:var(--mute)}
+</style>
+<section class="wrap">
+  <div class="feat">
+    <div><h3>Late-night menus, now till 2 am</h3><p>Ramen, wings and pizza from kitchens that stay open after the bars close. Free delivery on orders over $25.</p><button class="pri" id="lateBtn" style="background:var(--sun);color:var(--char)">Browse late-night</button></div>
+    <div class="art" id="featArt"></div>
+  </div>
+  <p class="sample">Restaurants, dishes and prices here are sample content.</p>
+  <h2 style="font-size:28px;margin-top:20px" id="gridTitle">All restaurants</h2>
+  <div class="grid" id="grid"></div>
+</section>
+
+<style>
+.how{background:var(--char);color:#fff;padding:clamp(40px,6vw,80px) 0}
+.how h2{font-size:clamp(30px,4vw,44px)}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:24px;margin-top:30px}
+.steps div{border-top:3px solid var(--sun);padding-top:16px}
+.steps b{font-size:21px;display:block;margin-bottom:6px}
+.steps p{color:#d8ccbf;margin:0}
+.dash{background:var(--chili);color:#fff;padding:clamp(40px,6vw,72px) 0}
+.dash .wrap{display:flex;flex-wrap:wrap;gap:24px;align-items:center;justify-content:space-between}
+.dash h2{font-size:clamp(28px,4vw,42px);max-width:16em}
+footer{background:var(--char);color:#cbbfb2;padding:40px 0;font-size:14px}
+footer .wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:24px}
+footer b{color:#fff;display:block;margin-bottom:8px}
+footer a{color:inherit;display:block;text-decoration:none;padding:3px 0}
+</style>
+<section class="how"><div class="wrap">
+  <h2>From kitchen to doorstep, three taps</h2>
+  <div class="steps">
+    <div><b>Pick a kitchen</b><p>Filter by craving, rating, delivery time or fee.</p></div>
+    <div><b>Build your order</b><p>Add dishes, tweak quantities and see the total before you pay.</p></div>
+    <div><b>Track it live</b><p>Follow each stage, from the kitchen confirming to the courier at your door.</p></div>
+  </div>
+</div></section>
+<section class="dash"><div class="wrap">
+  <h2>Ride with us. Earn on your own schedule.</h2>
+  <button class="ghost" style="color:#fff">Become a courier</button>
+</div></section>
+<footer><div class="wrap">
+  <div><b>Forkful</b>Neighborhood food, delivered.</div>
+  <div><b>Company</b><a href="#top">About</a><a href="#top">Careers</a><a href="#top">Press</a></div>
+  <div><b>Partners</b><a href="#top">Add your restaurant</a><a href="#top">Couriers</a><a href="#top">Business accounts</a></div>
+  <div><b>Help</b><a href="#top">Support</a><a href="#top">Safety</a><a href="#top">Terms</a></div>
+</div></footer>
+
+<style>
+.scrim{position:fixed;inset:0;background:#0008;z-index:40;display:none}
+.scrim.on{display:block}
+.sheet{position:fixed;z-index:50;background:var(--card);color:var(--ink);display:none;flex-direction:column;box-shadow:0 20px 60px #0005}
+.sheet.on{display:flex}
+#menu{left:50%;top:50%;transform:translate(-50%,-50%);width:min(760px,94vw);max-height:90vh;border-radius:26px;overflow:hidden}
+#menu .top{position:relative;height:170px;display:grid;place-items:center}
+#menu .top svg{height:130px}
+.x{position:absolute;right:12px;top:12px;width:44px;padding:0;background:#fff;color:#1d1917}
+#menu .in{padding:20px 22px;overflow:auto}
+#menu h2{font-size:30px}
+.dish{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px;align-items:center;padding:14px 0;border-bottom:1px solid var(--line)}
+.dish b{display:block}.dish small{color:var(--mute);font-size:14px}
+.add{background:var(--char);color:#fff;width:44px;padding:0;font-size:22px}
+:root[data-theme=dark] .add{background:var(--sun);color:var(--char)}
+#cart{right:0;top:0;bottom:0;width:min(420px,100vw)}
+#cart .hd{display:flex;justify-content:space-between;align-items:center;padding:18px 20px;border-bottom:1px solid var(--line)}
+#cart .bd{flex:1;overflow:auto;padding:8px 20px}
+#cart .ft{padding:16px 20px;border-top:1px solid var(--line)}
+.line{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;padding:12px 0;border-bottom:1px solid var(--line)}
+.qty{display:flex;align-items:center;gap:6px}
+.qty button{width:36px;min-height:36px;padding:0;background:var(--line);color:var(--ink)}
+.tot{display:flex;justify-content:space-between;font-size:15px;color:var(--mute)}
+.tot.big{font-size:20px;color:var(--ink);font-weight:800;margin:6px 0 14px}
+#cart label{display:block;font-size:14px;color:var(--mute);margin-top:8px}
+#cart input{width:100%;min-height:44px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--ink);padding:0 12px;margin-top:4px}
+.track{padding:10px 0}
+.track li{list-style:none;display:flex;gap:12px;align-items:center;padding:10px 0;color:var(--mute)}
+.track li i{width:28px;height:28px;border-radius:50%;border:3px solid var(--line);flex:none}
+.track li.done{color:var(--ink);font-weight:600}.track li.done i{background:var(--chili);border-color:var(--chili)}
+.track .road{height:10px;background:var(--line);border-radius:9px;overflow:hidden;margin:8px 0}
+.track .road div{height:100%;width:0;background:var(--chili);transition:width .8s}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--char);color:#fff;padding:12px 20px;border-radius:999px;z-index:60;opacity:0;transition:opacity .3s;pointer-events:none}
+.toast.on{opacity:1}
+</style>
+<div class="scrim" id="scrim"></div>
+<div class="sheet" id="menu" role="dialog" aria-modal="true" aria-label="Restaurant menu"></div>
+<aside class="sheet" id="cart" role="dialog" aria-modal="true" aria-label="Your cart"></aside>
+<div class="toast" id="toast"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+{
+/* ---------- food art (SVG) ---------- */
+const art={
+burger:`<svg viewBox="0 0 120 100"><ellipse cx="60" cy="94" rx="46" ry="5" fill="#0002"/><path d="M14 46a46 34 0 0 1 92 0z" fill="#e8a23d"/><path d="M14 46a46 34 0 0 1 92 0" fill="none" stroke="#c4801e" stroke-width="3"/><g fill="#fff6dc"><ellipse cx="40" cy="28" rx="3" ry="1.6"/><ellipse cx="60" cy="22" rx="3" ry="1.6"/><ellipse cx="78" cy="30" rx="3" ry="1.6"/><ellipse cx="52" cy="36" rx="3" ry="1.6"/></g><path d="M10 50q10 8 20 0t20 0 20 0 20 0 20 0v4H10z" fill="#5cb85c"/><rect x="12" y="54" width="96" height="8" rx="3" fill="#ffc928"/><rect x="10" y="60" width="100" height="14" rx="7" fill="#6b3a1e"/><path d="M14 76h92a6 6 0 0 1-6 12H20a6 6 0 0 1-6-12z" fill="#e8a23d"/></svg>`,
+pizza:`<svg viewBox="0 0 120 100"><ellipse cx="60" cy="94" rx="46" ry="5" fill="#0002"/><circle cx="60" cy="50" r="42" fill="#e3a44a"/><circle cx="60" cy="50" r="35" fill="#ffd36b"/><g fill="#d93a2b"><circle cx="45" cy="38" r="7"/><circle cx="72" cy="34" r="6"/><circle cx="74" cy="62" r="7"/><circle cx="46" cy="64" r="6"/><circle cx="60" cy="50" r="5"/></g><g stroke="#c48a2e" stroke-width="2"><path d="M60 15v70M25 50h70"/></g><g fill="#3f8f3a"><circle cx="58" cy="30" r="2.5"/><circle cx="84" cy="48" r="2.5"/><circle cx="36" cy="52" r="2.5"/></g></svg>`,
+sushi:`<svg viewBox="0 0 120 100"><ellipse cx="60" cy="92" rx="50" ry="5" fill="#0002"/><rect x="8" y="70" width="104" height="14" rx="4" fill="#2a2523"/><g><rect x="14" y="44" width="40" height="26" rx="12" fill="#fbf7ef"/><path d="M14 52c6-14 34-14 40 0v-2c-4-10-36-10-40 0z" fill="#ff7a4d"/><path d="M14 52c6-14 34-14 40 0" fill="#ff8a5c"/><path d="M22 47l4 4M32 45l4 5M42 47l4 4" stroke="#ffd3c2" stroke-width="2"/></g><g><circle cx="84" cy="56" r="20" fill="#1f3a2a"/><circle cx="84" cy="56" r="15" fill="#fbf7ef"/><circle cx="84" cy="56" r="7" fill="#ff7a4d"/><circle cx="86" cy="54" r="3" fill="#7cc576"/></g></svg>`,
+taco:`<svg viewBox="0 0 120 100"><ellipse cx="60" cy="92" rx="46" ry="5" fill="#0002"/><path d="M14 82a46 46 0 0 1 92 0z" fill="#f3c24f"/><path d="M22 70q8-26 38-30 30 4 38 30" fill="#5cb85c"/><g fill="#d93a2b"><circle cx="42" cy="52" r="5"/><circle cx="62" cy="46" r="5"/><circle cx="80" cy="54" r="5"/></g><path d="M30 64q30-20 60 0" stroke="#7a4122" stroke-width="8" fill="none"/><path d="M14 82a46 46 0 0 1 92 0" fill="none" stroke="#d9a033" stroke-width="3"/></svg>`,
+ramen:`<svg viewBox="0 0 120 100"><ellipse cx="60" cy="94" rx="44" ry="5" fill="#0002"/><path d="M14 46h92a46 42 0 0 1-92 0z" fill="#d93a2b"/><ellipse cx="60" cy="46" rx="46" ry="10" fill="#f4c27a"/><path d="M28 46q6-6 12 0t12 0 12 0 12 0 12 0" stroke="#fff0c2" stroke-width="3" fill="none"/><circle cx="44" cy="42" r="7" fill="#fff"/><circle cx="44" cy="42" r="3.5" fill="#ffb000"/><rect x="66" y="37" width="16" height="9" rx="2" fill="#a0522d"/><path d="M84 8l-20 34M94 10l-22 33" stroke="#6b3a1e" stroke-width="3"/><path d="M30 70h60" stroke="#fff3" stroke-width="3"/></svg>`,
+donut:`<svg viewBox="0 0 120 100"><ellipse cx="60" cy="92" rx="40" ry="5" fill="#0002"/><circle cx="60" cy="50" r="38" fill="#e3a44a"/><path d="M24 46a36 32 0 0 1 72 0c0 10-6 16-12 14s-6 8-12 6-8 6-14 2-10 4-14-2-12-2-12-8-8-2-8-12z" fill="#ff6fa1"/><circle cx="60" cy="50" r="12" fill="var(--card,#fff)"/><g stroke-width="3" stroke-linecap="round"><path d="M40 34l4 3" stroke="#ffd34d"/><path d="M76 32l-3 4" stroke="#7cd3ff"/><path d="M82 50l4 1" stroke="#fff"/><path d="M38 54l-4 2" stroke="#7cd3ff"/><path d="M58 28h4" stroke="#fff"/></g></svg>`,
+salad:`<svg viewBox="0 0 120 100"><ellipse cx="60" cy="94" rx="44" ry="5" fill="#0002"/><path d="M12 50h96a48 38 0 0 1-96 0z" fill="#fbf7ef"/><path d="M12 50h96" stroke="#e2d7c4" stroke-width="3"/><g fill="#5cb85c"><circle cx="30" cy="46" r="12"/><circle cx="52" cy="40" r="13"/><circle cx="76" cy="42" r="12"/><circle cx="94" cy="48" r="9"/></g><g fill="#d93a2b"><circle cx="44" cy="46" r="5"/><circle cx="70" cy="48" r="5"/></g><circle cx="86" cy="42" r="5" fill="#ffd34d"/></svg>`,
+wings:`<svg viewBox="0 0 120 100"><ellipse cx="60" cy="92" rx="48" ry="5" fill="#0002"/><rect x="10" y="66" width="100" height="18" rx="9" fill="#2a2523"/><g fill="#c8481f"><ellipse cx="38" cy="54" rx="22" ry="14" transform="rotate(-18 38 54)"/><ellipse cx="80" cy="52" rx="22" ry="14" transform="rotate(16 80 52)"/></g><g fill="#e2672e"><ellipse cx="34" cy="50" rx="10" ry="5" transform="rotate(-18 34 50)"/><ellipse cx="78" cy="47" rx="10" ry="5" transform="rotate(16 78 47)"/></g><rect x="52" y="30" width="16" height="34" rx="4" fill="#5cb85c" transform="rotate(8 60 47)"/></svg>`
+};
+const bg={burger:'#ffd98a',pizza:'#ffc2a8',sushi:'#cfe6d6',taco:'#ffe08a',ramen:'#ffd0c4',donut:'#ffd3e2',salad:'#d6ecc6',wings:'#ffcfb0'};
+const catNames={all:'All',burger:'Burgers',pizza:'Pizza',sushi:'Sushi',taco:'Mexican',ramen:'Noodles',donut:'Desserts',salad:'Healthy',wings:'Wings'};
+
+/* ---------- sample data ---------- */
+const R=[
+['Smash Stack','burger',4.9,'18–25',0,'$$',['Double smash cheeseburger|Two patties, American cheese, pickles|12.5','Crispy chicken sandwich|Buttermilk fried, slaw, hot honey|11','Truffle fries|Parmesan, herbs|6','Vanilla shake|Thick, real vanilla bean|5.5'],1],
+['Brick Oven Collective','pizza',4.7,'25–35',1.99,'$$',['Margherita|San Marzano, fior di latte, basil|15','Hot honey pepperoni|Cup-and-char pepperoni, chili honey|18','Wild mushroom|Ricotta, thyme, garlic|17','Garlic knots|Six knots, marinara|6'],1],
+['Tsuki Sushi Bar','sushi',4.8,'30–40',2.99,'$$$',['Salmon nigiri (2)|Scottish salmon|7','Spicy tuna roll|Eight pieces, sesame|11','Chef omakase box|Twelve pieces, chef choice|34','Miso soup|Tofu, wakame|4'],0],
+['La Esquina Tacos','taco',4.6,'15–25',0,'$',['Al pastor tacos (3)|Pineapple, onion, cilantro|10','Carne asada burrito|Rice, beans, salsa roja|12.5','Chips and guacamole|Made to order|7','Horchata|Cinnamon rice milk|3.5'],0],
+['Night Owl Ramen','ramen',4.8,'20–30',0.99,'$$',['Tonkotsu ramen|Pork broth, chashu, egg|16','Spicy miso ramen|Ground pork, corn, chili oil|16','Pork gyoza (6)|Pan-fried, ponzu|8','Karaage|Japanese fried chicken|9'],1],
+['Glaze Donut Co.','donut',4.9,'10–20',0,'$',['Classic glazed|Yeast-raised|2.5','Strawberry sprinkle|Pink glaze, rainbow sprinkles|3','Maple bacon bar|Maple glaze, candied bacon|4','Cold brew|16 oz|4.5'],0],
+['Green Bowl Kitchen','salad',4.5,'20–30',1.49,'$$',['Harvest bowl|Kale, quinoa, squash, feta|13','Chicken caesar|Romaine, parmesan, croutons|12','Falafel plate|Hummus, tabbouleh, pita|12.5','Green juice|Apple, celery, ginger|6'],0],
+['Fire Wing House','wings',4.6,'25–35',0,'$$',['Buffalo wings (10)|Classic hot, blue cheese|14','Garlic parmesan wings (10)|Butter, garlic, parm|14','Loaded fries|Cheese, bacon, scallion|8','Celery and carrots|Ranch on the side|3'],1],
+['Patty Lab','burger',4.4,'25–35',2.49,'$$',['Lab classic burger|Lettuce, tomato, house sauce|10','Mushroom swiss burger|Sauteed mushrooms|12','Onion rings|Beer battered|5','Chocolate shake|Dark chocolate|5.5'],1],
+['Slice Society','pizza',4.5,'15–20',0,'$',['Cheese slice|New York style|4','Pepperoni slice|Classic|4.5','Whole cheese pie|18 inch|22','Caesar salad|Side size|6'],1]
+].map((r,i)=>({id:i,name:r[0],cat:r[1],rate:r[2],eta:r[3],fee:r[4],price:r[5],late:!!r[7],menu:r[6].map((d,j)=>{const [n,s,p]=d.split('|');return{id:i+'-'+j,n,s,p:+p}})}));
+
+/* ---------- state ---------- */
+let st={cat:'all',q:'',sort:'pop',free:false,late:false,cart:{},mode:'del'};
+try{Object.assign(st,JSON.parse(localStorage.getItem('forkful')||'{}'),{q:'',late:false})}catch(e){}
+const save=()=>{try{localStorage.setItem('forkful',JSON.stringify({cart:st.cart,mode:st.mode}))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=n=>'$'+n.toFixed(2);
+const dishById=id=>{const [r,j]=id.split('-');return{r:R[r],d:R[r].menu[j]}};
+const toast=t=>{const e=$('toast');e.textContent=t;e.classList.add('on');clearTimeout(toast.t);toast.t=setTimeout(()=>e.classList.remove('on'),1800)};
+
+/* ---------- categories & grid ---------- */
+$('cats').innerHTML=Object.keys(catNames).map(k=>`<button class="cat" data-c="${k}">${k==='all'?'<svg viewBox="0 0 54 54"><circle cx="27" cy="27" r="22" fill="#ffb000"/><path d="M18 20v14M14 20v6a4 4 0 0 0 8 0v-6M37 36V18c-3 2-5 6-5 11h5" stroke="#1d1917" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>':art[k]}${catNames[k]}</button>`).join('');
+$('featArt').innerHTML=art.ramen;
+function grid(){
+  let list=R.filter(r=>(st.cat==='all'||r.cat===st.cat)&&(!st.free||r.fee===0)&&(!st.late||r.late));
+  const q=st.q.trim().toLowerCase();
+  if(q)list=list.filter(r=>(r.name+' '+catNames[r.cat]+' '+r.menu.map(d=>d.n).join(' ')).toLowerCase().includes(q));
+  const k={pop:r=>-r.rate*10-r.menu.length,eta:r=>parseInt(r.eta),rate:r=>-r.rate,fee:r=>r.fee}[st.sort];
+  list.sort((a,b)=>k(a)-k(b));
+  $('gridTitle').textContent=st.late?'Open late':st.cat==='all'?'All restaurants':catNames[st.cat];
+  $('grid').innerHTML=list.length?list.map(r=>`<button class="r" data-r="${r.id}"><div class="pic" style="background:${bg[r.cat]}">${art[r.cat]}${r.fee===0?'<span class="tag">$0 delivery</span>':''}</div><div class="bd"><h3>${esc(r.name)}<span>★ ${r.rate}</span></h3><div class="meta">${catNames[r.cat]} · ${r.price} · ${r.eta} min · ${r.fee?money(r.fee)+' fee':'Free delivery'}</div></div></button>`).join(''):'<div class="empty">No kitchens match. Try another craving.</div>';
+  document.querySelectorAll('.cat').forEach(b=>b.classList.toggle('on',b.dataset.c===st.cat));
+  $('freeTog').classList.toggle('on',st.free);
+}
+$('cats').onclick=e=>{const b=e.target.closest('.cat');if(b){st.cat=b.dataset.c;st.late=false;grid()}};
+$('q').oninput=e=>{st.q=e.target.value;grid()};
+$('sort').onchange=e=>{st.sort=e.target.value;grid()};
+$('freeTog').onclick=()=>{st.free=!st.free;grid()};
+$('lateBtn').onclick=()=>{st.late=true;st.cat='all';grid();$('gridTitle').scrollIntoView({behavior:'smooth'})};
+$('addrForm').onsubmit=e=>{e.preventDefault();const a=$('addr').value.trim();toast(a?'Showing kitchens near '+a:'Showing kitchens near you');$('browse').scrollIntoView({behavior:'smooth'})};
+['mDel','mPick'].forEach(id=>$(id).onclick=()=>{st.mode=id==='mDel'?'del':'pick';$('mDel').classList.toggle('on',st.mode==='del');$('mPick').classList.toggle('on',st.mode==='pick');save();renderCart()});
+
+/* ---------- menu & cart ---------- */
+const open=id=>{$('scrim').classList.add('on');$(id).classList.add('on')};
+const close=()=>{['scrim','menu','cart'].forEach(i=>$(i).classList.remove('on'))};
+$('scrim').onclick=close;addEventListener('keydown',e=>e.key==='Escape'&&close());
+$('grid').onclick=e=>{const b=e.target.closest('.r');if(!b)return;const r=R[b.dataset.r];
+  $('menu').innerHTML=`<div class="top" style="background:${bg[r.cat]}">${art[r.cat]}<button class="x" data-x aria-label="Close">✕</button></div><div class="in"><h2>${esc(r.name)}</h2><div class="r"><div class="meta" style="margin:6px 0 10px">★ ${r.rate} · ${r.eta} min · ${r.fee?money(r.fee)+' delivery':'Free delivery'}</div></div>${r.menu.map(d=>`<div class="dish"><div><b>${esc(d.n)}</b><small>${esc(d.s)}</small><div style="font-weight:600;margin-top:2px">${money(d.p)}</div></div><button class="add" data-a="${d.id}" aria-label="Add ${esc(d.n)}">+</button></div>`).join('')}</div>`;
+  open('menu')};
+$('menu').onclick=e=>{if(e.target.closest('[data-x]'))return close();const a=e.target.closest('[data-a]');if(a){add(a.dataset.a,1);toast('Added '+dishById(a.dataset.a).d.n)}};
+function add(id,n){st.cart[id]=(st.cart[id]||0)+n;if(st.cart[id]<=0)delete st.cart[id];save();renderCart()}
+function renderCart(phase){
+  const ids=Object.keys(st.cart).filter(id=>{try{return dishById(id).d}catch(e){return false}});
+  const count=ids.reduce((s,i)=>s+st.cart[i],0);$('cartCount').textContent=count;
+  if(phase)return;
+  const sub=ids.reduce((s,i)=>s+dishById(i).d.p*st.cart[i],0);
+  const fees=[...new Set(ids.map(i=>dishById(i).r))].reduce((s,r)=>s+(st.mode==='del'?r.fee:0),0);
+  const svc=sub*0.08,tax=sub*0.06,tot=sub+fees+svc+tax;
+  $('cart').innerHTML=`<div class="hd"><h2 style="font-size:24px">Your cart</h2><button class="x" style="position:static;background:var(--line);color:var(--ink)" data-x aria-label="Close">✕</button></div>
+  <div class="bd">${ids.length?ids.map(i=>{const {r,d}=dishById(i);return`<div class="line"><div><b>${esc(d.n)}</b><div class="meta" style="color:var(--mute);font-size:14px">${esc(r.name)} · ${money(d.p*st.cart[i])}</div></div><div class="qty"><button data-m="${i}" aria-label="Remove one">−</button>${st.cart[i]}<button data-p="${i}" aria-label="Add one">+</button></div></div>`}).join(''):'<p style="color:var(--mute);padding:30px 0;text-align:center">Your cart is empty. Open a restaurant to add dishes.</p>'}</div>
+  ${ids.length?`<form class="ft" id="co"><div class="tot"><span>Subtotal</span><span>${money(sub)}</span></div><div class="tot"><span>${st.mode==='del'?'Delivery fee':'Pickup'}</span><span>${money(fees)}</span></div><div class="tot"><span>Service fee</span><span>${money(svc)}</span></div><div class="tot"><span>Tax</span><span>${money(tax)}</span></div><div class="tot big"><span>Total</span><span>${money(tot)}</span></div>
+  ${st.mode==='del'?`<label for="coAddr">Deliver to</label><input id="coAddr" required placeholder="Street address" value="${esc($('addr').value)}" autocomplete="street-address"><label for="coNote">Note for courier</label><input id="coNote" placeholder="Gate code, floor, leave at door">`:''}
+  <button class="pri" style="width:100%;margin-top:14px">Place order · ${money(tot)}</button><p class="sample" style="text-align:center;margin:8px 0 0">Demo checkout. No payment is taken.</p></form>`:''}`;
+}
+$('cartBtn').onclick=()=>{renderCart();open('cart')};
+$('cart').onclick=e=>{if(e.target.closest('[data-x]'))return close();const m=e.target.closest('[data-m]'),p=e.target.closest('[data-p]');if(m)add(m.dataset.m,-1);if(p)add(p.dataset.p,1)};
+$('cart').addEventListener('submit',e=>{e.preventDefault();st.cart={};save();renderCart(1);track()});
+function track(){
+  const steps=['Order confirmed','Kitchen is preparing','Courier picked up','Arriving now','Delivered'];
+  $('cart').innerHTML=`<div class="hd"><h2 style="font-size:24px">Order on the way</h2><button class="x" style="position:static;background:var(--line);color:var(--ink)" data-x aria-label="Close">✕</button></div><div class="bd"><div style="background:var(--sun);color:#1d1917;border-radius:20px;padding:10px;margin:10px 0">${art.burger}</div><div class="track"><div class="road"><div id="rd"></div></div><ul style="padding:0;margin:0">${steps.map(s=>`<li><i></i>${s}</li>`).join('')}</ul></div></div>`;
+  let k=0;const lis=$('cart').querySelectorAll('.track li');
+  const tick=()=>{lis.forEach((l,i)=>l.classList.toggle('done',i<=k));$('rd').style.width=(k/(steps.length-1)*100)+'%';if(k++<steps.length-1)setTimeout(tick,2200)};tick();
+}
+$('mDel').classList.toggle('on',st.mode==='del');$('mPick').classList.toggle('on',st.mode==='pick');
+grid();renderCart(1);
+
+/* ---------- 3D burger ---------- */
+const stage=$('stage');
+if(window.THREE){
+  const T=THREE,scene=new T.Scene();
+  const cam=new T.PerspectiveCamera(32,1,0.1,100);cam.position.set(0,3.2,9.5);cam.lookAt(0,0.6,0);
+  const ren=new T.WebGLRenderer({antialias:true,alpha:true});
+  ren.setPixelRatio(Math.min(devicePixelRatio,2));ren.shadowMap.enabled=true;ren.shadowMap.type=T.PCFSoftShadowMap;
+  ren.outputEncoding=T.sRGBEncoding;ren.toneMapping=T.ACESFilmicToneMapping;ren.toneMappingExposure=1.15;
+  stage.prepend(ren.domElement);
+  scene.add(new T.HemisphereLight(0xfff4e0,0x8a5a20,0.85));
+  const sun=new T.DirectionalLight(0xffffff,1.6);sun.position.set(4,8,5);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);sun.shadow.radius=6;scene.add(sun);
+  const rim=new T.DirectionalLight(0xffc070,0.7);rim.position.set(-5,3,-4);scene.add(rim);
+  const M=(c,r=0.6,extra={})=>new T.MeshStandardMaterial(Object.assign({color:c,roughness:r},extra));
+  const B=new T.Group();scene.add(B);
+  const add3=(g,m,y,s)=>{const o=new T.Mesh(g,m);o.position.y=y;if(s)o.scale.set(...s);o.castShadow=o.receiveShadow=true;B.add(o);return o};
+  const bun=M(0xe39a3b,0.55);
+  // bottom bun
+  add3(new T.CylinderGeometry(1.75,1.6,0.5,64),bun,0.25);
+  add3(new T.TorusGeometry(1.66,0.1,16,64),bun,0.5).rotation.x=Math.PI/2;
+  // patty (bumpy)
+  const pg=new T.CylinderGeometry(1.9,1.9,0.5,64,4);const pp=pg.attributes.position;
+  for(let i=0;i<pp.count;i++){const x=pp.getX(i),z=pp.getZ(i),y=pp.getY(i);const n=1+0.03*Math.sin(x*9)*Math.cos(z*7);pp.setXYZ(i,x*n,y+0.03*Math.sin(x*13+z*11),z*n)}
+  pg.computeVertexNormals();add3(pg,M(0x5a2e17,0.9),0.78);
+  // cheese with drooping corners
+  const cg=new T.BoxGeometry(3.5,0.08,3.5,24,1,24);const cp=cg.attributes.position;
+  for(let i=0;i<cp.count;i++){const x=cp.getX(i),z=cp.getZ(i),d=Math.max(0,Math.hypot(x,z)-1.75);cp.setY(i,cp.getY(i)-d*d*0.9)}
+  cg.computeVertexNormals();add3(cg,M(0xffc21f,0.35),1.08).rotation.y=0.6;
+  // tomato
+  const tm=M(0xe0352a,0.3);[[-0.6,0.3],[0.7,-0.2]].forEach(([x,z])=>{const t=add3(new T.CylinderGeometry(0.85,0.85,0.16,40),tm,1.22);t.position.x=x;t.position.z=z});
+  // lettuce (wavy ring)
+  const lg=new T.CylinderGeometry(2.05,1.95,0.14,96,1,true);const lp=lg.attributes.position;
+  for(let i=0;i<lp.count;i++){const x=lp.getX(i),z=lp.getZ(i);const a=Math.atan2(z,x);lp.setY(i,lp.getY(i)+0.09*Math.sin(a*14))}
+  lg.computeVertexNormals();add3(lg,M(0x58b547,0.5,{side:T.DoubleSide}),1.38);
+  add3(new T.CylinderGeometry(1.95,1.95,0.08,64),M(0x6cc759,0.5),1.36);
+  // top bun dome
+  const top=add3(new T.SphereGeometry(1.85,64,32,0,Math.PI*2,0,Math.PI/2),bun,1.45,[1,0.72,1]);
+  add3(new T.CylinderGeometry(1.85,1.8,0.2,64),bun,1.45);
+  // sesame seeds
+  const seedG=new T.SphereGeometry(0.06,8,6),seedM=M(0xfff3d1,0.4);
+  for(let i=0;i<60;i++){const phi=Math.acos(1-Math.random()*0.85),th=Math.random()*Math.PI*2;const s=new T.Mesh(seedG,seedM);
+    const x=1.86*Math.sin(phi)*Math.cos(th),z=1.86*Math.sin(phi)*Math.sin(th),y=1.86*Math.cos(phi)*0.72;
+    s.position.set(x,1.45+y,z);s.scale.set(1.6,0.7,1);s.lookAt(x*2,1.45+y*2.6,z*2);B.add(s)}
+  // plate & shadow catcher
+  const plate=new T.Mesh(new T.CylinderGeometry(3,3.1,0.12,64),M(0xffffff,0.25));plate.position.y=-0.06;plate.receiveShadow=true;scene.add(plate);
+  const sh=new T.Mesh(new T.CircleGeometry(4.5,48),new T.ShadowMaterial({opacity:0.22}));sh.rotation.x=-Math.PI/2;sh.position.y=-0.12;sh.receiveShadow=true;scene.add(sh);
+  // floating extras
+  const fl=[];
+  const fry=M(0xffcf4a,0.5);
+  for(let i=0;i<5;i++){const f=new T.Mesh(new T.BoxGeometry(0.16,1,0.16),fry);f.castShadow=true;const a=i/5*Math.PI*2;f.userData={a,r:3.4,y:1+Math.sin(a*2)*0.9,s:0.6+Math.random()*0.5};f.rotation.set(Math.random()*2,Math.random()*2,Math.random());scene.add(f);fl.push(f)}
+  const tom=new T.Mesh(new T.SphereGeometry(0.3,24,16),tm);tom.userData={a:2.6,r:3,y:2.9,s:0.5};scene.add(tom);fl.push(tom);
+  const leaf=new T.Mesh(new T.TorusGeometry(0.3,0.12,12,24),M(0xff6fa1,0.4));leaf.userData={a:4.4,r:3.2,y:-0.1,s:0.7};scene.add(leaf);fl.push(leaf);
+  // interaction
+  let rotY=0.4,vel=0.004,drag=false,lx=0,tilt=0,ty=0;
+  const reduce=matchMedia('(prefers-reduced-motion:reduce)').matches;
+  stage.addEventListener('pointerdown',e=>{drag=true;lx=e.clientX;stage.setPointerCapture(e.pointerId);stage.style.cursor='grabbing'});
+  stage.addEventListener('pointermove',e=>{const r=stage.getBoundingClientRect();ty=((e.clientY-r.top)/r.height-0.5)*0.35;if(drag){const dx=e.clientX-lx;lx=e.clientX;rotY+=dx*0.01;vel=dx*0.0015}});
+  stage.addEventListener('pointerup',()=>{drag=false;stage.style.cursor='grab'});
+  const size=()=>{const w=stage.clientWidth,h=stage.clientHeight;ren.setSize(w,h,false);cam.aspect=w/h;cam.position.z=w<480?12:9.5;cam.updateProjectionMatrix()};
+  const ro=new ResizeObserver(size);ro.observe(stage);size();
+  let t0=performance.now();
+  const loop=now=>{const t=(now-t0)/1000;
+    if(!drag){vel+=(0.004-vel)*0.02;if(!reduce)rotY+=vel}
+    tilt+=(ty-tilt)*0.06;B.rotation.y=rotY;B.rotation.x=tilt;B.position.y=reduce?0:Math.sin(t*1.2)*0.08;
+    top.position.y=1.45+(reduce?0:Math.max(0,Math.sin(t*0.8))*0.12);
+    fl.forEach((f,i)=>{const u=f.userData,a=u.a+(reduce?0:t*0.25*u.s);f.position.set(Math.cos(a)*u.r,u.y+(reduce?0:Math.sin(t*u.s+i)*0.25),Math.sin(a)*u.r*0.6);if(!reduce){f.rotation.x+=0.01*u.s;f.rotation.y+=0.013}});
+    ren.render(scene,cam);requestAnimationFrame(loop)};
+  requestAnimationFrame(loop);
+}else{stage.insertAdjacentHTML('afterbegin',`<div style="display:grid;place-items:center;height:100%">${art.burger.replace('<svg','<svg style="width:70%"')}</div>`)}
+}
+</script>
+</body>
+</html>
