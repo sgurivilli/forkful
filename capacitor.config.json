@@ -1,0 +1,6 @@
+{
+  "appId": "com.sgurivilli.forkful",
+  "appName": "Forkful",
+  "webDir": "www",
+  "ios": { "contentInset": "never", "backgroundColor": "#ffb000" }
+}
