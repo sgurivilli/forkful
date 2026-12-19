@@ -6,7 +6,6 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="theme-color" content="#ffb000">
 <title>Forkful app</title>
-<meta name="claude:search" content="An iPhone-style food delivery app with a tab bar, large titles, a live 3D burger, restaurant menus, a swipe-down cart sheet, checkout and live order tracking. Feels like a native iOS app in the style of DoorDash or Uber Eats, in light and dark mode.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#f2f2f7,#000);--card:light-dark(#fff,#1c1c1e);--card2:light-dark(#e9e9ee,#2c2c2e);--ink:light-dark(#000,#fff);--mute:light-dark(#6e6e73,#98989f);--sep:light-dark(#c6c6c8,#38383a);--mat:light-dark(rgba(249,249,249,.8),rgba(29,29,31,.78));--brand:#e63b2e;--sun:#ffb000;--st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);--ease:cubic-bezier(.32,.72,0,1)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -568,7 +567,6 @@ function refresh(){
   if(sheetKind==='cart'){const y=$('sb').scrollTop;$('sb').innerHTML=cartHTML();$('sb').scrollTop=y}
   renderHome();renderOrders();if(tab==='account')renderAccount();
 }
-window.claude&&window.claude.hot&&window.claude.hot.snapshot&&window.claude.hot.snapshot(()=>({tab,q}));
 refresh();
 
 /* ---------- 3D burger ---------- */
